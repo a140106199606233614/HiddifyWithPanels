@@ -28,9 +28,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final loginViewModel = ref.watch(loginViewModelProvider);
     final t = ref.watch(translationsProvider);
     final domainCheckViewModel = ref.watch(domainCheckViewModelProvider);
+
     return Scaffold(
       appBar: AppBar(
-        // title: const Text('Login'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16.0),
@@ -60,31 +60,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         color: Theme.of(context).primaryColor,
                       ),
                       const SizedBox(height: 20),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: t.login.welcome,
-                              style: TextStyle(
-                                fontSize: constraints.maxWidth > 600 ? 32 : 24,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).primaryColor,
-                              ),
-                            ),
-                            const TextSpan(
-                              text: ' ',
-                            ),
-                            TextSpan(
-                              text: t.general.appTitle,
-                              style: TextStyle(
-                                fontSize: constraints.maxWidth > 600 ? 32 : 24,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).primaryColor,
-                              ),
-                            ),
-                          ],
-                        ),
+                      Text(
+                        '欢迎使用2VPP加速器',
                         textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: constraints.maxWidth > 600 ? 32 : 24,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).primaryColor,
+                        ),
                       ),
                       const SizedBox(height: 20),
                       TextFormField(
@@ -128,10 +111,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ElevatedButton(
                           onPressed: domainCheckViewModel.isSuccess
                               ? () async {
-                                  final email =
-                                      loginViewModel.usernameController.text;
-                                  final password =
-                                      loginViewModel.passwordController.text;
+                                  final email = loginViewModel
+                                      .usernameController.text
+                                      .trim();
+                                  final password = loginViewModel
+                                      .passwordController.text
+                                      .trim();
                                   try {
                                     await loginViewModel.login(
                                       email,
@@ -150,7 +135,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                     );
                                   }
                                 }
-                              : null, // 禁用按钮，直到连通性检查通过
+                              : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Theme.of(context).primaryColor,
                             padding: const EdgeInsets.symmetric(
