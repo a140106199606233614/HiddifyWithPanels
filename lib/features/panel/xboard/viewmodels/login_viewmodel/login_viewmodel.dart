@@ -35,8 +35,8 @@ class LoginViewModel extends ChangeNotifier {
   Future<void> _saveCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     if (_isRememberMe) {
-      await prefs.setString('saved_username', usernameController.text);
-      await prefs.setString('saved_password', passwordController.text);
+      await prefs.setString('saved_username', usernameController.text.trim());
+      await prefs.setString('saved_password', passwordController.text.trim());
     } else {
       await prefs.remove('saved_username');
       await prefs.remove('saved_password');
@@ -55,28 +55,44 @@ class LoginViewModel extends ChangeNotifier {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    final actualEmail = email.trim().isNotEmpty
+        ? email.trim()
+        : usernameController.text.trim();
+    final actualPassword = password.trim().isNotEmpty
+        ? password.trim()
+        : passwordController.text.trim();
+
+    if (actualEmail.isEmpty || actualPassword.isEmpty) {
+      throw Exception("请输入邮箱和密码");
+    }
+
     _isLoading = true;
     notifyListeners();
 
     try {
-      final result = await _authService.login(email, password);
+      final result = await _authService.login(actualEmail, actualPassword);
 
       String? authData;
       String? token;
 
-      // 查找 authData 和 token 的方法
-      void findAuthData(Map<String, dynamic> json) {
-        json.forEach((key, value) {
-          if (key == 'auth_data' && value is String) {
-            authData = value;
+      void findAuthData(dynamic json) {
+        if (json is Map<String, dynamic>) {
+          json.forEach((key, value) {
+            if (key == 'auth_data' && value is String && value.isNotEmpty) {
+              authData = value;
+            }
+            if (key == 'token' && value is String && value.isNotEmpty) {
+              token = value;
+            }
+            if (value is Map<String, dynamic> || value is List) {
+              findAuthData(value);
+            }
+          });
+        } else if (json is List) {
+          for (final item in json) {
+            findAuthData(item);
           }
-          if (key == 'token' && value is String) {
-            token = value;
-          }
-          if (value is Map<String, dynamic>) {
-            findAuthData(value);
-          }
-        });
+        }
       }
 
       findAuthData(result);
@@ -84,14 +100,10 @@ class LoginViewModel extends ChangeNotifier {
       if (authData != null && token != null) {
         await storeToken(authData!);
         await _saveCredentials();
-
-        // 使用封装好的 Subscription 来更新订阅
-        // ignore: use_build_context_synchronously
         await Subscription.updateSubscription(context, ref);
-        // 更新 authProvider 状态为已登录
         ref.read(authProvider.notifier).state = true;
       } else {
-        throw Exception("Invalid authentication data.");
+        throw Exception("登录响应异常: $result");
       }
     } catch (e) {
       rethrow;
