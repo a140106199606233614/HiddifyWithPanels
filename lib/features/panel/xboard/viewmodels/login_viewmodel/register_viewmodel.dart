@@ -7,8 +7,8 @@ import 'package:hiddify/features/panel/xboard/services/http_service/auth_service
 
 class RegisterViewModel extends ChangeNotifier {
   final AuthService _authService;
-  // 添加 FormKey
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
@@ -31,15 +31,19 @@ class RegisterViewModel extends ChangeNotifier {
 
   Future<void> sendVerificationCode(BuildContext context) async {
     final email = emailController.text.trim();
+    if (email.isEmpty) {
+      _showSnackbar(context, "请先输入邮箱");
+      return;
+    }
+
     _isCountingDown = true;
     _countdownTime = 60;
     notifyListeners();
 
     try {
       final response = await _authService.sendVerificationCode(email);
-
       if (response["status"] == "success") {
-        _showSnackbar(context, "Verification code sent to $email");
+        _showSnackbar(context, "验证码已发送到 $email");
       } else {
         _showSnackbar(context, response["message"].toString());
       }
@@ -47,7 +51,6 @@ class RegisterViewModel extends ChangeNotifier {
       _showSnackbar(context, "Error: $e");
     }
 
-    // 倒计时逻辑
     while (_countdownTime > 0) {
       await Future.delayed(const Duration(seconds: 1));
       _countdownTime--;
@@ -65,18 +68,17 @@ class RegisterViewModel extends ChangeNotifier {
     final email = emailController.text.trim();
     final password = passwordController.text.trim();
     final inviteCode = inviteCodeController.text.trim();
-    final emailCode = emailCodeController.text.trim();
 
     try {
+      // 你的面板不需要邮箱验证码，这里只传 3 个参数
       final result = await _authService.register(
         email,
         password,
         inviteCode,
-        emailCode,
       );
 
       if (result["status"] == "success") {
-        _showSnackbar(context, "Registration successful");
+        _showSnackbar(context, "注册成功");
         if (context.mounted) {
           context.go('/login');
         }
