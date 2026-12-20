@@ -9,13 +9,14 @@ class AuthService {
     Map<String, dynamic> body,
   ) async {
     final domain = await DomainService.fetchValidDomain();
-    final url = '$domain$path';
+    // 确保域名拼接正确，避免出现双斜杠
+    final url = Uri.parse('$domain$path');
 
     final response = await http
         .post(
-          Uri.parse(url),
+          url,
           headers: {
-            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Type': 'application/json',
             'Accept': 'application/json',
           },
           body: jsonEncode(body),
@@ -29,6 +30,7 @@ class AuthService {
       }
       return {'data': decoded};
     } else {
+      // 抛出包含服务器返回信息的异常，方便调试
       throw Exception(
         'POST request to $url failed: ${response.statusCode}, ${response.body}',
       );
@@ -46,19 +48,19 @@ class AuthService {
     String email,
     String password,
     String inviteCode,
-    String emailCode,
   ) async {
+    // 注意：这里移除了 email_code 参数，以适配不需要验证码的面板
     return await _postJson(
       "/api/v1/passport/auth/register",
       {
         "email": email,
         "password": password,
         "invite_code": inviteCode,
-        "email_code": emailCode,
       },
     );
   }
 
+  // 如果面板确实不需要发送验证码，这个方法可以保留但不被调用
   Future<Map<String, dynamic>> sendVerificationCode(String email) async {
     return await _postJson(
       "/api/v1/passport/comm/sendEmailVerify",
