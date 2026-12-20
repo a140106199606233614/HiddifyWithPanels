@@ -35,49 +35,77 @@ class UserInfo {
     required this.avatarUrl,
   });
 
+  // 安全解析 int?，兼容 bool / num / String / null
+  static int? _parseNullableInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is bool) return value ? 1 : 0;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  // 安全解析 int，默认 0
+  static int _parseInt(dynamic value, {int fallback = 0}) {
+    return _parseNullableInt(value) ?? fallback;
+  }
+
+  // 安全解析 bool，兼容 1/0、true/false、字符串
+  static bool _parseBool(dynamic value) {
+    if (value == null) return false;
+    if (value is bool) return value;
+    if (value is int) return value == 1;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final lower = value.toLowerCase().trim();
+      return lower == '1' || lower == 'true';
+    }
+    return false;
+  }
+
+  // 安全解析 double，默认 0.0
+  static double _parseDouble(dynamic value, {double fallback = 0.0}) {
+    if (value == null) return fallback;
+    if (value is bool) return value ? 1.0 : 0.0;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
+  // 安全解析可空 double
+  static double? _parseNullableDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is bool) return value ? 1.0 : 0.0;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
+
+  // 安全解析 String
+  static String _parseString(dynamic value) {
+    if (value == null) return '';
+    return value.toString();
+  }
+
   // 从 JSON 创建 UserInfo 实例
   factory UserInfo.fromJson(Map<String, dynamic> json) {
     return UserInfo(
-      // 字符串字段，如果为 null，返回空字符串
-      email: json['email'] as String? ?? '',
-
-      // 转换为 double，如果为 null，返回 0.0
-      transferEnable: (json['transfer_enable'] as num?)?.toDouble() ?? 0.0,
-
-      // 时间字段可以为 null
-      lastLoginAt: json['last_login_at'] as int?,
-
-      // 确保 createdAt 为 int，并提供默认值
-      createdAt: json['created_at'] as int? ?? 0,
-
-      // 处理布尔值
-      banned: (json['banned'] as int? ?? 0) == 1,
-      remindExpire: (json['remind_expire'] as int? ?? 0) == 1,
-      remindTraffic: (json['remind_traffic'] as int? ?? 0) == 1,
-
-      // 允许 expiredAt 为 null
-      expiredAt: json['expired_at'] as int?,
-
-      // 转换 balance 为 double，并处理 null
-      balance: (json['balance'] as num?)?.toDouble() ?? 0.0,
-
-      // 转换 commissionBalance 为 double，并处理 null
-      commissionBalance:
-          (json['commission_balance'] as num?)?.toDouble() ?? 0.0,
-
-      // 保证 planId 是 int，提供默认值 0
-      planId: json['plan_id'] as int? ?? 0,
-
-      // 允许 discount 和 commissionRate 为 null
-      discount: (json['discount'] as num?)?.toDouble(),
-      commissionRate: (json['commission_rate'] as num?)?.toDouble(),
-
-      // 允许 telegramId 为 null
-      telegramId: json['telegram_id'] as String?,
-
-      // uuid 和 avatarUrl，如果为 null 返回空字符串
-      uuid: json['uuid'] as String? ?? '',
-      avatarUrl: json['avatar_url'] as String? ?? '',
+      email: _parseString(json['email']),
+      transferEnable: _parseDouble(json['transfer_enable']),
+      lastLoginAt: _parseNullableInt(json['last_login_at']),
+      createdAt: _parseInt(json['created_at']),
+      banned: _parseBool(json['banned']),
+      remindExpire: _parseBool(json['remind_expire']),
+      remindTraffic: _parseBool(json['remind_traffic']),
+      expiredAt: _parseNullableInt(json['expired_at']),
+      balance: _parseDouble(json['balance']),
+      commissionBalance: _parseDouble(json['commission_balance']),
+      planId: _parseInt(json['plan_id']),
+      discount: _parseNullableDouble(json['discount']),
+      commissionRate: _parseNullableDouble(json['commission_rate']),
+      telegramId: json['telegram_id']?.toString(),
+      uuid: _parseString(json['uuid']),
+      avatarUrl: _parseString(json['avatar_url']),
     );
   }
 }
