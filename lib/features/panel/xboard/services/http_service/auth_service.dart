@@ -8,20 +8,38 @@ class AuthService {
     String path,
     Map<String, dynamic> body,
   ) async {
-    final domain = await DomainService.fetchValidDomain();
-    // 确保域名拼接正确，避免出现双斜杠
-    final url = Uri.parse('$domain$path');
+    final domain = (await DomainService.fetchValidDomain()).trim();
+    final normalizedDomain = domain.endsWith('/')
+        ? domain.substring(0, domain.length - 1)
+        : domain;
+    var url = Uri.parse('$normalizedDomain$path');
 
-    final response = await http
-        .post(
-          url,
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 20));
+    Future<http.Response> sendPost(Uri target) async {
+      final request = http.Request('POST', target)
+        ..headers.addAll({
+          'Content-Type': 'application/json; charset=utf-8',
+          'Accept': 'application/json',
+        })
+        ..body = jsonEncode(body)
+        ..followRedirects = false;
+      final streamed =
+          await request.send().timeout(const Duration(seconds: 20));
+      return http.Response.fromStream(streamed);
+    }
+
+    var response = await sendPost(url);
+
+    int redirectCount = 0;
+    while ([301, 302, 303, 307, 308].contains(response.statusCode) &&
+        response.headers['location'] != null &&
+        redirectCount < 3) {
+      redirectCount++;
+      final location = response.headers['location']!;
+      url = Uri.parse(location).isAbsolute
+          ? Uri.parse(location)
+          : url.resolve(location);
+      response = await sendPost(url);
+    }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final decoded = jsonDecode(response.body);
@@ -30,7 +48,6 @@ class AuthService {
       }
       return {'data': decoded};
     } else {
-      // 抛出包含服务器返回信息的异常，方便调试
       throw Exception(
         'POST request to $url failed: ${response.statusCode}, ${response.body}',
       );
@@ -40,7 +57,7 @@ class AuthService {
   Future<Map<String, dynamic>> login(String email, String password) async {
     return await _postJson(
       "/api/v1/passport/auth/login",
-      {"email": email, "password": password},
+      {"email": email.trim(), "password": password.trim()},
     );
   }
 
@@ -49,22 +66,20 @@ class AuthService {
     String password,
     String inviteCode,
   ) async {
-    // 注意：这里移除了 email_code 参数，以适配不需要验证码的面板
-    return await _postJson(
-      "/api/v1/passport/auth/register",
-      {
-        "email": email,
-        "password": password,
-        "invite_code": inviteCode,
-      },
-    );
+    final payload = <String, dynamic>{
+      "email": email.trim(),
+      "password": password.trim(),
+    };
+    if (inviteCode.trim().isNotEmpty) {
+      payload["invite_code"] = inviteCode.trim();
+    }
+    return await _postJson("/api/v1/passport/auth/register", payload);
   }
 
-  // 如果面板确实不需要发送验证码，这个方法可以保留但不被调用
   Future<Map<String, dynamic>> sendVerificationCode(String email) async {
     return await _postJson(
       "/api/v1/passport/comm/sendEmailVerify",
-      {'email': email},
+      {'email': email.trim()},
     );
   }
 
@@ -76,9 +91,9 @@ class AuthService {
     return await _postJson(
       "/api/v1/passport/auth/forget",
       {
-        "email": email,
-        "password": password,
-        "email_code": emailCode,
+        "email": email.trim(),
+        "password": password.trim(),
+        "email_code": emailCode.trim(),
       },
     );
   }
